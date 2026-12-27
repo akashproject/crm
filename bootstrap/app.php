@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
 
-            Route::middleware(['web', ResolveOrganization::class])
+            Route::middleware(['api', ResolveOrganization::class])
                 ->domain('{company}.'.$baseDomain)
                 ->where(['company' => '^(?!admin$|api$|www$)[a-z0-9-]+$'])
                 ->name('organization.')
@@ -35,22 +35,25 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Redirect unauthenticated requests on tenant subdomains to that tenant's /login
-        $middleware->redirectGuestsTo(function (Request $request): string {
-            if ($request->attributes->has('organization')) {
-                return route('organization.login');
-            }
-
+        // Web session login exists exclusively for SuperAdmin; API & tenant routes return 401 JSON
+        $middleware->redirectGuestsTo(function (Request $request): ?string {
             if ($request->getHost() === config('domains.admin')) {
                 return route('admin.login');
             }
 
-            return '/';
+            if ($request->attributes->has('organization')
+                || $request->getHost() === config('domains.api')
+                || $request->is('api/*', 'v1/*')) {
+                return null;
+            }
+
+            return null;
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->getHost() === config('domains.api')
+                || $request->attributes->has('organization')
                 || $request->is('api/*', 'v1/*')
                 || $request->expectsJson(),
         );

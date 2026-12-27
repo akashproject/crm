@@ -27,7 +27,7 @@ class OrganizationDashboardController extends Controller
             'authenticated' => $user !== null,
             'user' => $user?->only(['id', 'name', 'email']),
             'endpoints' => [
-                'login' => route('organization.login'),
+                'token_login' => route('api.v1.auth.login'),
                 'dashboard' => route('organization.dashboard'),
                 'api_base' => 'http://'.config('domains.api').'/v1',
             ],

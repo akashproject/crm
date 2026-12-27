@@ -1,62 +1,56 @@
 <?php
 
-namespace App\Modules\Users\Models;
+namespace App\Models;
 
-use App\Modules\Organizations\Models\Organization;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
-
-    protected static function newFactory(): UserFactory
-    {
-        return UserFactory::new();
-    }
+    
+    use HasApiTokens, HasFactory, Notifiable, HasRoles;
+    
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'mobile',
+        'password',
+        'status'
+    ];
 
     /**
-     * @return array<string, string>
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
      */
-    protected function casts(): array
-    {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
-    }
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
 
-    public function organizations(): BelongsToMany
-    {
-        return $this->belongsToMany(Organization::class, 'organization_user')
-            ->withPivot(['role', 'is_active'])
-            ->withTimestamps();
-    }
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+    ];
 
-    public function belongsToOrganization(Organization $organization): bool
-    {
-        return $this->organizations()
-            ->where('organizations.id', $organization->id)
-            ->wherePivot('is_active', true)
-            ->exists();
-    }
+    protected $guard_name = 'web';
 
-    public function roleInOrganization(Organization $organization): ?string
-    {
-        $membership = $this->organizations()
-            ->where('organizations.id', $organization->id)
-            ->wherePivot('is_active', true)
-            ->first();
-
-        return $membership?->pivot?->role;
+    public function guardName(){
+        return $this->guard_name;
     }
 }

@@ -35,28 +35,32 @@ test('dynamic organization subdomains resolve active tenants and reject unknown 
     $this->get('http://suspended.crm.local/')->assertNotFound();
 });
 
-test('organization web login enforces tenant membership isolation', function (): void {
+test('organization subdomain dashboard uses sanctum tokens and isolates tenants without web login', function (): void {
     $ica = Organization::create(['name' => 'ICA Edu Skills', 'slug' => 'icaeduskills', 'is_active' => true]);
     Organization::create(['name' => 'MyIDCM', 'slug' => 'myidcm', 'is_active' => true]);
 
     $user = User::factory()->create(['email' => 'member@icaeduskills.crm.local']);
     $ica->users()->attach($user->id, ['role' => 'owner', 'is_active' => true]);
 
-    $this->post('http://myidcm.crm.local/login', [
+    // No web session login route exists for tenant subdomains
+    $this->get('http://icaeduskills.crm.local/login')->assertNotFound();
+    $this->get('http://icaeduskills.crm.local/dashboard')->assertUnauthorized();
+
+    $token = $this->postJson('http://api.crm.local/v1/auth/login', [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertForbidden();
+        'organization' => 'icaeduskills',
+    ])->assertOk()->json('token');
 
-    $this->post('http://icaeduskills.crm.local/login', [
-        'email' => $user->email,
-        'password' => 'password',
-    ])->assertOk()->assertJsonPath('organization.slug', 'icaeduskills');
-
-    $this->get('http://icaeduskills.crm.local/dashboard')
+    $this->withToken($token)
+        ->get('http://icaeduskills.crm.local/dashboard')
         ->assertOk()
+        ->assertJsonPath('organization.slug', 'icaeduskills')
         ->assertJsonPath('role', 'owner');
 
-    $this->get('http://myidcm.crm.local/dashboard')->assertForbidden();
+    $this->withToken($token)
+        ->get('http://myidcm.crm.local/dashboard')
+        ->assertForbidden();
 });
 
 test('superadmin domain isolates administrator session and validates reserved slugs', function (): void {

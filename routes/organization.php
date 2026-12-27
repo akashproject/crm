@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\Authentication\Http\Controllers\Web\OrganizationAuthController;
 use App\Modules\Organizations\Http\Controllers\OrganizationDashboardController;
 use App\Modules\Organizations\Http\Middleware\EnsureOrganizationMember;
 use Illuminate\Support\Facades\Route;
@@ -9,14 +8,12 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Organization Tenant Routes ({company}.{APP_BASE_DOMAIN})
 |--------------------------------------------------------------------------
+| Tenant users authenticate via Sanctum Bearer tokens (api.{APP_BASE_DOMAIN});
+| web session auth is reserved exclusively for SuperAdmin.
 */
 
 Route::get('/', [OrganizationDashboardController::class, 'landing'])->name('landing');
 
-Route::get('/login', [OrganizationAuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [OrganizationAuthController::class, 'login'])->name('login.attempt');
-
-Route::middleware(['auth:web', EnsureOrganizationMember::class])->group(function (): void {
+Route::middleware(['auth:sanctum', EnsureOrganizationMember::class])->group(function (): void {
     Route::get('/dashboard', [OrganizationDashboardController::class, 'dashboard'])->name('dashboard');
-    Route::post('/logout', [OrganizationAuthController::class, 'logout'])->name('logout');
 });
