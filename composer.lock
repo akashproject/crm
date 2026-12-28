@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c073ed65f3232bfe69405f500f997cfd",
+    "content-hash": "62c62b5420540c575e78887827b3daf8",
     "packages": [
         {
             "name": "brick/math",
@@ -3620,7 +3620,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-24T11:45:47+00:00"
+            "time": "2026-12-24T11:45:47+00:00",
+            "published-time": "2026-12-24T11:49:54+00:00"
         },
         {
             "name": "symfony/clock",
@@ -10608,5 +10609,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
