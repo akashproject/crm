@@ -64,6 +64,16 @@ class User extends Authenticatable
         return $this->guard_name;
     }
 
+    public function isActive(): bool
+    {
+        return (string) ($this->status ?? '1') === '1';
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('super-admin');
+    }
+
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class, 'organization_user')

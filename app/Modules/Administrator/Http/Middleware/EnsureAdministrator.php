@@ -2,14 +2,14 @@
 
 namespace App\Modules\Administrator\Http\Middleware;
 
-use App\Modules\Administrator\Models\Administrator;
+use App\Modules\Users\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Ensures the request is authenticated by an active SuperAdmin / Administrator.
+ * Ensures the request is authenticated by an active SuperAdmin user.
  */
 class EnsureAdministrator
 {
@@ -17,7 +17,7 @@ class EnsureAdministrator
     {
         if ($mode === 'api') {
             $user = $request->user();
-            if (! $user instanceof Administrator || ! $user->is_active) {
+            if (! $user instanceof User || ! $user->isActive() || ! $user->isSuperAdmin() || ! $user->tokenCan('admin:*')) {
                 abort(403, 'Administrator token required.');
             }
 
@@ -25,12 +25,12 @@ class EnsureAdministrator
         }
 
         $admin = Auth::guard('admin')->user();
-        if (! $admin instanceof Administrator || ! $admin->is_active) {
+        if (! $admin instanceof User || ! $admin->isActive() || ! $admin->isSuperAdmin()) {
             if ($request->expectsJson()) {
                 abort(401, 'Administrator authentication required.');
             }
 
-            return redirect()->route('admin.login');
+            return redirect()->guest(route('admin.login'));
         }
 
         return $next($request);

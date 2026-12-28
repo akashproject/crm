@@ -2,7 +2,6 @@
 
 namespace App\Modules\Authentication\Services;
 
-use App\Modules\Administrator\Models\Administrator;
 use App\Modules\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +14,7 @@ class TokenService
      * @param  array<int, string>  $abilities
      */
     public function attemptIssueToken(
-        User|Administrator|null $authenticatable,
+        ?User $authenticatable,
         string $password,
         string $tokenName = 'api',
         array $abilities = ['*']
@@ -26,16 +25,16 @@ class TokenService
             ]);
         }
 
-        if ($authenticatable instanceof Administrator && ! $authenticatable->is_active) {
+        if (! $authenticatable->isActive()) {
             throw ValidationException::withMessages([
-                'email' => ['This administrator account is inactive.'],
+                'email' => ['This account is inactive.'],
             ]);
         }
 
         return $authenticatable->createToken($tokenName, $abilities)->plainTextToken;
     }
 
-    public function revokeCurrentToken(User|Administrator $authenticatable): void
+    public function revokeCurrentToken(User $authenticatable): void
     {
         $authenticatable->currentAccessToken()?->delete();
     }

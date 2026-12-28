@@ -53,7 +53,7 @@ class TenantTokenAuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (! $user instanceof User) {
+        if (! $user instanceof User || ! $user->isActive() || ! $user->tokenCan('tenant')) {
             abort(403, 'Tenant user token required.');
         }
 

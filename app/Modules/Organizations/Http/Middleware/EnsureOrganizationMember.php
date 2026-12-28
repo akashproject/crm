@@ -20,7 +20,7 @@ class EnsureOrganizationMember
         $organization = $this->tenantContext->get();
         $user = $request->user();
 
-        if (! $organization || ! $user instanceof User || ! $user->belongsToOrganization($organization)) {
+        if (! $organization || ! $user instanceof User || ! $user->isActive() || ! $user->tokenCan('tenant') || ! $user->belongsToOrganization($organization)) {
             abort(403, 'You do not have access to this organization.');
         }
 

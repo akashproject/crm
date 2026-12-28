@@ -19,6 +19,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'remember' => ['sometimes', 'boolean'],
             'device_name' => ['sometimes', 'string', 'max:100'],
             'organization' => ['sometimes', 'string', 'max:63'],
         ];

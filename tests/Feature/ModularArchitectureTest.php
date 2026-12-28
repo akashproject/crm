@@ -1,9 +1,9 @@
 <?php
 
-use App\Modules\Administrator\Models\Administrator;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -14,6 +14,16 @@ beforeEach(function (): void {
 test('main root domain serves web routes', function (): void {
     $this->get('http://crm.local/')
         ->assertOk();
+});
+
+test('administrators table is removed and superadmin uses users with spatie roles', function (): void {
+    expect(Schema::hasTable('administrators'))->toBeFalse();
+
+    $superAdmin = User::factory()->superAdmin()->create(['email' => 'admin@crm.local']);
+    $regularUser = User::factory()->create(['email' => 'member@crm.local']);
+
+    expect($superAdmin->isSuperAdmin())->toBeTrue()
+        ->and($regularUser->isSuperAdmin())->toBeFalse();
 });
 
 test('dynamic organization subdomains resolve active tenants and reject unknown ones', function (): void {
@@ -64,24 +74,37 @@ test('organization subdomain dashboard uses sanctum tokens and isolates tenants 
 });
 
 test('superadmin domain isolates administrator session and validates reserved slugs', function (): void {
-    $admin = Administrator::create([
+    $admin = User::factory()->superAdmin()->create([
         'name' => 'Super Admin',
         'email' => 'admin@crm.local',
-        'password' => 'password',
-        'is_super_admin' => true,
-        'is_active' => true,
+    ]);
+
+    $regularUser = User::factory()->create([
+        'email' => 'regular@crm.local',
     ]);
 
     $this->get('http://admin.crm.local/')->assertRedirect('http://admin.crm.local/login');
 
+    $this->actingAs($regularUser, 'admin')
+        ->get('http://admin.crm.local/')
+        ->assertRedirect('http://admin.crm.local/login');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->get('http://admin.crm.local/login')
+        ->assertOk()
+        ->assertViewIs('authentication::login');
+
     $this->post('http://admin.crm.local/login', [
         'email' => $admin->email,
         'password' => 'password',
-    ])->assertOk();
+    ])->assertRedirect('http://admin.crm.local');
 
     $this->get('http://admin.crm.local/')
         ->assertOk()
-        ->assertJsonPath('portal', 'superadmin');
+        ->assertJsonPath('portal', 'superadmin')
+        ->assertJsonPath('administrator.is_super_admin', true)
+        ->assertJsonPath('stats.administrators_count', 1);
 
     $this->postJson('http://admin.crm.local/organizations', [
         'name' => 'Reserved',
@@ -132,14 +155,20 @@ test('sanctum token APIs work for tenant users and block admin endpoints', funct
         ->assertOk();
 });
 
-test('sanctum token APIs work for superadmin and block tenant endpoints', function (): void {
-    $admin = Administrator::create([
+test('sanctum token APIs work for superadmin and isolate tenant endpoints', function (): void {
+    $ica = Organization::create(['name' => 'ICA Edu Skills', 'slug' => 'icaeduskills', 'is_active' => true]);
+    $admin = User::factory()->superAdmin()->create([
         'name' => 'Super Admin',
         'email' => 'super@crm.local',
-        'password' => 'password',
-        'is_super_admin' => true,
-        'is_active' => true,
     ]);
+    $ica->users()->attach($admin->id, ['role' => 'owner', 'is_active' => true]);
+
+    $regularUser = User::factory()->create(['email' => 'nonadmin@crm.local']);
+
+    $this->postJson('http://api.crm.local/v1/admin/auth/login', [
+        'email' => $regularUser->email,
+        'password' => 'password',
+    ])->assertUnprocessable();
 
     $adminToken = $this->postJson('http://api.crm.local/v1/admin/auth/login', [
         'email' => $admin->email,
@@ -149,7 +178,9 @@ test('sanctum token APIs work for superadmin and block tenant endpoints', functi
     $this->withToken($adminToken)
         ->get('http://api.crm.local/v1/admin/auth/me')
         ->assertOk()
-        ->assertJsonPath('administrator.email', $admin->email);
+        ->assertJsonPath('administrator.email', $admin->email)
+        ->assertJsonPath('administrator.is_super_admin', true)
+        ->assertJsonPath('administrator.roles.0', 'super-admin');
 
     $this->withToken($adminToken)
         ->postJson('http://api.crm.local/v1/admin/organizations', [
@@ -157,12 +188,35 @@ test('sanctum token APIs work for superadmin and block tenant endpoints', functi
             'slug' => 'apicreated',
         ])->assertCreated()->assertJsonPath('data.slug', 'apicreated');
 
-    // SuperAdmin token cannot impersonate tenant profile endpoint
+    // SuperAdmin token cannot impersonate tenant endpoints
     $this->withToken($adminToken)
         ->get('http://api.crm.local/v1/auth/me')
         ->assertForbidden();
 
     $this->withToken($adminToken)
+        ->get('http://icaeduskills.crm.local/dashboard')
+        ->assertForbidden();
+
+    $this->withToken($adminToken)
         ->postJson('http://api.crm.local/v1/admin/auth/logout')
         ->assertOk();
+});
+
+test('tenant token issued to a superadmin user cannot access superadmin APIs', function (): void {
+    $ica = Organization::create(['name' => 'ICA Edu Skills', 'slug' => 'icaeduskills', 'is_active' => true]);
+    $admin = User::factory()->superAdmin()->create([
+        'name' => 'Super Admin',
+        'email' => 'super@crm.local',
+    ]);
+    $ica->users()->attach($admin->id, ['role' => 'owner', 'is_active' => true]);
+
+    $tenantToken = $this->postJson('http://api.crm.local/v1/auth/login', [
+        'email' => $admin->email,
+        'password' => 'password',
+        'organization' => 'icaeduskills',
+    ])->assertOk()->json('token');
+
+    $this->withToken($tenantToken)
+        ->get('http://api.crm.local/v1/admin/organizations')
+        ->assertForbidden();
 });

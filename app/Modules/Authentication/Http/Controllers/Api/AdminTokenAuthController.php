@@ -3,9 +3,9 @@
 namespace App\Modules\Authentication\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Administrator\Models\Administrator;
 use App\Modules\Authentication\Http\Requests\LoginRequest;
 use App\Modules\Authentication\Services\TokenService;
+use App\Modules\Users\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,8 +15,12 @@ class AdminTokenAuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $admin = Administrator::query()->where('email', $request->validated('email'))->first();
+        $admin = User::query()->where('email', $request->validated('email'))->first();
         $deviceName = (string) ($request->validated('device_name') ?? 'admin-api-token');
+
+        if (! $admin || ! $admin->isSuperAdmin()) {
+            $admin = null;
+        }
 
         $token = $this->tokenService->attemptIssueToken(
             $admin,
@@ -28,26 +32,41 @@ class AdminTokenAuthController extends Controller
         return response()->json([
             'token' => $token,
             'token_type' => 'Bearer',
-            'administrator' => $admin->only(['id', 'name', 'email', 'is_super_admin']),
+            'administrator' => [
+                'id' => $admin->id,
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'is_super_admin' => true,
+                'roles' => $admin->getRoleNames(),
+                'permissions' => $admin->getAllPermissions()->pluck('name'),
+            ],
         ]);
     }
 
     public function me(Request $request): JsonResponse
     {
         $admin = $request->user();
-        if (! $admin instanceof Administrator) {
+        if (! $admin instanceof User || ! $admin->isActive() || ! $admin->isSuperAdmin() || ! $admin->tokenCan('admin:*')) {
             abort(403, 'Administrator token required.');
         }
 
         return response()->json([
-            'administrator' => $admin->only(['id', 'name', 'email', 'is_super_admin', 'is_active']),
+            'administrator' => [
+                'id' => $admin->id,
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'is_super_admin' => true,
+                'is_active' => $admin->isActive(),
+                'roles' => $admin->getRoleNames(),
+                'permissions' => $admin->getAllPermissions()->pluck('name'),
+            ],
         ]);
     }
 
     public function logout(Request $request): JsonResponse
     {
         $admin = $request->user();
-        if (! $admin instanceof Administrator) {
+        if (! $admin instanceof User || ! $admin->isActive() || ! $admin->isSuperAdmin() || ! $admin->tokenCan('admin:*')) {
             abort(403, 'Administrator token required.');
         }
 

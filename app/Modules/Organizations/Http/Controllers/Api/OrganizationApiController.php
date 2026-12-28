@@ -13,7 +13,7 @@ class OrganizationApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (! $user instanceof User) {
+        if (! $user instanceof User || ! $user->isActive() || ! $user->tokenCan('tenant')) {
             abort(403, 'Tenant user token required.');
         }
 
@@ -36,7 +36,7 @@ class OrganizationApiController extends Controller
     public function show(Request $request, string $company): JsonResponse
     {
         $user = $request->user();
-        if (! $user instanceof User) {
+        if (! $user instanceof User || ! $user->isActive() || ! $user->tokenCan('tenant')) {
             abort(403, 'Tenant user token required.');
         }
 

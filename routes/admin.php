@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssetController;
 use App\Modules\Administrator\Http\Controllers\AdminDashboardController;
 use App\Modules\Administrator\Http\Controllers\OrganizationManagementController;
 use App\Modules\Administrator\Http\Middleware\EnsureAdministrator;
@@ -11,6 +12,10 @@ use Illuminate\Support\Facades\Route;
 | SuperAdmin Routes (admin.{APP_BASE_DOMAIN})
 |--------------------------------------------------------------------------
 */
+
+Route::get('/assets/{path}', [AssetController::class, 'show'])
+    ->where('path', '.*')
+    ->name('assets.show');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
