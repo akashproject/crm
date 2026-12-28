@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssetController;
-use App\Modules\Administrator\Http\Controllers\AdminDashboardController;
+use App\Modules\Administrator\Http\Controllers\DashboardController;
 use App\Modules\Administrator\Http\Controllers\OrganizationManagementController;
 use App\Modules\Administrator\Http\Middleware\EnsureAdministrator;
 use App\Modules\Authentication\Http\Controllers\Web\AuthController;
@@ -21,7 +21,7 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
 
 Route::middleware([EnsureAdministrator::class.':web'])->group(function (): void {
-    Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/organizations', [OrganizationManagementController::class, 'index'])->name('organizations.index');

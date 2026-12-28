@@ -102,9 +102,7 @@ test('superadmin domain isolates administrator session and validates reserved sl
 
     $this->get('http://admin.crm.local/')
         ->assertOk()
-        ->assertJsonPath('portal', 'superadmin')
-        ->assertJsonPath('administrator.is_super_admin', true)
-        ->assertJsonPath('stats.administrators_count', 1);
+        ->assertViewIs('administrator::dashboard');
 
     $this->postJson('http://admin.crm.local/organizations', [
         'name' => 'Reserved',

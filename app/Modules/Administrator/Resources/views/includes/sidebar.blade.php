@@ -75,8 +75,6 @@
                 </a>
             </li>
         @endif
-
-        @include('administrator::includes.adminsidebar')
     </ul>
 </aside>
 <!-- / Menu -->
