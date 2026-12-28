@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Administrator;
+namespace App\Modules\Administrator\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Setting;
+use App\Modules\Administrator\Models\Setting;
 use Illuminate\Support\Facades\DB;
 
 class SettingController extends Controller
