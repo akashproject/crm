@@ -104,15 +104,21 @@ test('superadmin domain isolates administrator session and validates reserved sl
         ->assertOk()
         ->assertViewIs('administrator::dashboard');
 
-    $this->postJson('http://admin.crm.local/organizations', [
-        'name' => 'Reserved',
-        'slug' => 'admin',
-    ])->assertUnprocessable();
+    $this->from('http://admin.crm.local/organizations')
+        ->post('http://admin.crm.local/organizations', [
+            'name' => 'Reserved',
+            'slug' => 'admin',
+        ])->assertRedirect('http://admin.crm.local/organizations')
+        ->assertSessionHasErrors('slug');
 
-    $this->postJson('http://admin.crm.local/organizations', [
-        'name' => 'New Tenant',
-        'slug' => 'newtenant',
-    ])->assertCreated()->assertJsonPath('data.slug', 'newtenant');
+    $this->from('http://admin.crm.local/organizations')
+        ->post('http://admin.crm.local/organizations', [
+            'name' => 'New Tenant',
+            'slug' => 'newtenant',
+        ])->assertRedirect('http://admin.crm.local/organizations')
+        ->assertSessionHas('success');
+
+    expect(Organization::query()->where('slug', 'newtenant')->exists())->toBeTrue();
 });
 
 test('sanctum token APIs work for tenant users and block admin endpoints', function (): void {

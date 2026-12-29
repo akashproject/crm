@@ -4,7 +4,8 @@ See [AGENTS.md](./AGENTS.md) for the complete CRM architecture, Docker commands,
 
 Key rules at a glance:
 - **Docker execution:** Run all `php`, `composer`, `artisan`, and Pest commands via `docker compose exec -w /var/www/projects/crm php85 ...`.
-- **Modular monolith:** Place domain code in `app/Modules/{Administrator,Authentication,Users,Organizations}/` (never recreate `app/Models/User.php`).
+- **Modular monolith:** Place domain code in `app/Modules/{Administrator,Authentication,Users,Organizations}/` (never recreate `app/Models/User.php`; SuperAdmins use `User` with Spatie `super-admin` role).
+- **Administrator module is Blade-only:** Never use JSON responses in `app/Modules/Administrator/Http/Controllers/`—all Administrator module controllers must handle content exclusively via Blade views and redirects (`View` / `RedirectResponse`). Put SuperAdmin JSON APIs under `Http/Controllers/Api/` in `Authentication` or `Organizations`.
 - **Web auth is SuperAdmin-only:** `App\Modules\Authentication\Http\Controllers\Web\AuthController` is the sole `Web` auth controller (`routes/admin.php` on `admin.crm.local`).
 - **Tenant & API auth:** Stateless Sanctum Bearer tokens (`routes/api.php` on `api.crm.local` and `routes/organization.php` on `{company}.crm.local`), strictly isolated by `EnsureOrganizationMember` and `EnsureAdministrator`.
 

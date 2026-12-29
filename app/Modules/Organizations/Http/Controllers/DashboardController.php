@@ -7,7 +7,7 @@ use App\Modules\Organizations\Services\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class OrganizationDashboardController extends Controller
+class DashboardController extends Controller
 {
     public function __construct(private readonly TenantContext $tenantContext) {}
 

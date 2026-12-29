@@ -1,9 +1,9 @@
 <?php
 
-use App\Modules\Administrator\Http\Controllers\OrganizationManagementController;
 use App\Modules\Administrator\Http\Middleware\EnsureAdministrator;
 use App\Modules\Authentication\Http\Controllers\Api\AdminTokenAuthController;
 use App\Modules\Authentication\Http\Controllers\Api\TenantTokenAuthController;
+use App\Modules\Organizations\Http\Controllers\Api\AdminOrganizationApiController;
 use App\Modules\Organizations\Http\Controllers\Api\OrganizationApiController;
 use App\Modules\Users\Http\Controllers\Api\UserProfileController;
 use Illuminate\Support\Facades\Route;
@@ -44,7 +44,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/auth/me', [AdminTokenAuthController::class, 'me'])->name('v1.admin.auth.me');
             Route::post('/auth/logout', [AdminTokenAuthController::class, 'logout'])->name('v1.admin.auth.logout');
 
-            Route::get('/organizations', [OrganizationManagementController::class, 'index'])->name('v1.admin.organizations.index');
-            Route::post('/organizations', [OrganizationManagementController::class, 'store'])->name('v1.admin.organizations.store');
+            Route::get('/organizations', [AdminOrganizationApiController::class, 'index'])->name('v1.admin.organizations.index');
+            Route::post('/organizations', [AdminOrganizationApiController::class, 'store'])->name('v1.admin.organizations.store');
         });
 });

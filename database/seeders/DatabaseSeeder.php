@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
             PermissonSeeder::class,
             SuperAdminSeeder::class,
             TimezoneSeeder::class,
+            CountrySeeder::class,
+            StateSeeder::class,
         ]);
         // User::factory(10)->create();
     }

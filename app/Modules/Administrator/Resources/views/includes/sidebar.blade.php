@@ -36,7 +36,7 @@
                     </g>
                 </svg>
             </span>
-            <span class="app-brand-text demo menu-text fw-bolder ms-2 text-capitalize">{{ config('app.name', 'CRM') }}</span>
+            <span class="app-brand-text demo menu-text fw-bolder ms-2 text-capitalize">LevelUp</span>
         </a>
 
         <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
@@ -68,13 +68,36 @@
         </li>
 
         @if (Route::has('admin.organizations.index'))
-            <li class="menu-item {{ request()->routeIs('admin.organizations.*') ? 'active' : '' }}">
-                <a href="{{ route('admin.organizations.index') }}" class="menu-link">
+            <li class="menu-item {{ request()->routeIs('admin.organizations.*') ? 'active open' : '' }}">
+                <a href="javascript:void(0)" class="menu-link menu-toggle">
                     <i class="menu-icon tf-icons bx bx-buildings"></i>
                     <div data-i18n="Organizations">Organizations</div>
                 </a>
+                <ul class="menu-sub">
+                    <li class="menu-item {{ request()->routeIs('admin.organizations.index') || request()->routeIs('admin.organizations.show') ? 'active' : '' }}">
+                        <a href="{{ route('admin.organizations.index') }}" class="menu-link">
+                            <div>All Organizations</div>
+                        </a>
+                    </li>
+                    <li class="menu-item {{ request()->routeIs('admin.organizations.add') ? 'active' : '' }}">
+                        <a href="{{ route('admin.organizations.add') }}" class="menu-link">
+                            <div>Add Organization</div>
+                        </a>
+                    </li>
+                    <li class="menu-item {{ request()->routeIs('admin.organizations.trash') ? 'active' : '' }}">
+                        <a href="{{ route('admin.organizations.trash') }}" class="menu-link">
+                            <div>Trash</div>
+                        </a>
+                    </li>
+                </ul>
             </li>
         @endif
+        <li class="menu-item {{ request()->routeIs('admin.settings.*') ? 'active open' : '' }}">
+            <a href="{{ route('admin.settings.show') }}" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-cog"></i>
+                <div data-i18n="settings">Settings</div>
+            </a>
+        </li>
     </ul>
 </aside>
 <!-- / Menu -->

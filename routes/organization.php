@@ -1,6 +1,6 @@
 <?php
 
-use App\Modules\Organizations\Http\Controllers\OrganizationDashboardController;
+use App\Modules\Organizations\Http\Controllers\DashboardController;
 use App\Modules\Organizations\Http\Middleware\EnsureOrganizationMember;
 use Illuminate\Support\Facades\Route;
 
@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Route;
 | web session auth is reserved exclusively for SuperAdmin.
 */
 
-Route::get('/', [OrganizationDashboardController::class, 'landing'])->name('landing');
+Route::get('/', [DashboardController::class, 'landing'])->name('landing');
 
 Route::middleware(['auth:sanctum', EnsureOrganizationMember::class])->group(function (): void {
-    Route::get('/dashboard', [OrganizationDashboardController::class, 'dashboard'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
 });

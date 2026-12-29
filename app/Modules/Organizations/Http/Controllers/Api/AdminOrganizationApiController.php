@@ -1,27 +1,28 @@
 <?php
 
-namespace App\Modules\Administrator\Http\Controllers;
+namespace App\Modules\Organizations\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Administrator\Http\Requests\StoreOrganizationRequest;
 use App\Modules\Organizations\Models\Organization;
 use Illuminate\Http\JsonResponse;
 
-class OrganizationManagementController extends Controller
+class AdminOrganizationApiController extends Controller
 {
     public function index(): JsonResponse
     {
         $organizations = Organization::query()
             ->withCount('users')
             ->orderBy('name')
+            ->orderBy('id')
             ->get()
-            ->map(fn (Organization $org) => [
-                'id' => $org->id,
-                'name' => $org->name,
-                'slug' => $org->slug,
-                'is_active' => $org->is_active,
-                'users_count' => $org->users_count,
-                'url' => 'http://'.$org->slug.'.'.config('domains.base'),
+            ->map(fn (Organization $organization) => [
+                'id' => $organization->id,
+                'name' => $organization->name,
+                'slug' => $organization->slug,
+                'is_active' => $organization->is_active,
+                'users_count' => $organization->users_count,
+                'url' => 'http://'.$organization->slug.'.'.config('domains.base'),
             ]);
 
         return response()->json(['data' => $organizations]);
