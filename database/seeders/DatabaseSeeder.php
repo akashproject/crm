@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             TimezoneSeeder::class,
             CountrySeeder::class,
             StateSeeder::class,
+            OrganizationSeeder::class,
         ]);
         // User::factory(10)->create();
     }
