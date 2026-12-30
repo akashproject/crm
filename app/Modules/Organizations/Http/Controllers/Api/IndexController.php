@@ -8,7 +8,7 @@ use App\Modules\Users\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class OrganizationApiController extends Controller
+class IndexController extends Controller
 {
     public function index(Request $request): JsonResponse
     {

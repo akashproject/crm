@@ -4,7 +4,7 @@ use App\Modules\Administrator\Http\Middleware\EnsureAdministrator;
 use App\Modules\Authentication\Http\Controllers\Api\AdminTokenAuthController;
 use App\Modules\Authentication\Http\Controllers\Api\TenantTokenAuthController;
 use App\Modules\Organizations\Http\Controllers\Api\AdminOrganizationApiController;
-use App\Modules\Organizations\Http\Controllers\Api\OrganizationApiController;
+use App\Modules\Organizations\Http\Controllers\Api\IndexController;
 use App\Modules\Users\Http\Controllers\Api\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,8 +33,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/auth/me', [UserProfileController::class, 'show'])->name('v1.auth.me');
         Route::post('/auth/logout', [TenantTokenAuthController::class, 'logout'])->name('v1.auth.logout');
 
-        Route::get('/organizations', [OrganizationApiController::class, 'index'])->name('v1.organizations.index');
-        Route::get('/organizations/{company}', [OrganizationApiController::class, 'show'])->name('v1.organizations.show');
+        Route::get('/organizations', [IndexController::class, 'index'])->name('v1.organizations.index');
+        Route::get('/organizations/{company}', [IndexController::class, 'show'])->name('v1.organizations.show');
     });
 
     // Authenticated SuperAdmin APIs (Administrator Bearer token)
