@@ -6,6 +6,9 @@ use App\Modules\Administrator\Http\Controllers\OrganizationController;
 use App\Modules\Administrator\Http\Controllers\SettingController;
 use App\Modules\Administrator\Http\Middleware\EnsureAdministrator;
 use App\Modules\Authentication\Http\Controllers\Web\AuthController;
+use App\Modules\Administrator\Http\Controllers\RoleController;
+use App\Modules\Administrator\Http\Controllers\PermissionController;
+
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,4 +43,14 @@ Route::middleware([EnsureAdministrator::class.':web'])->group(function (): void 
 
     Route::get('/settings', [SettingController::class, 'show'])->name('settings.show');
     Route::post('/save-settings', [SettingController::class, 'save'])->name('settings.save');
+
+    //Roles & Permissions
+    Route::get('/roles', [RoleController::class, 'index'])->name('admin.roles');
+    Route::post('/create-role', [RoleController::class, 'create'])->name('admin.role.create');
+    Route::post('/create-user', [RoleController::class, 'createUser'])->name('admin.role.create-user');
+    Route::post('/assign-user-role', [RoleController::class, 'assignRole'])->name('admin.role.assign-user-role');
+    Route::post('/update-role/{id}', [RoleController::class, 'update'])->name('admin.role.update');
+
+    Route::get('/permissions', [PermissionController::class, 'index'])->name('admin.permissions');
+    Route::post('/create-permission', [PermissionController::class, 'create'])->name('admin.permission.create');
 });

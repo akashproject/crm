@@ -10,16 +10,24 @@ use App\Modules\Users\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class TenantTokenAuthController extends Controller
+class LoginController extends Controller
 {
     public function __construct(private readonly TokenService $tokenService) {}
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::query()->where('email', $request->validated('email'))->first();
+        $user = User::query()
+            ->where('email', strtolower(trim((string) $request->validated('email'))))
+            ->first();
+
         $deviceName = (string) ($request->validated('device_name') ?? 'api-token');
 
-        $token = $this->tokenService->attemptIssueToken($user, $request->validated('password'), $deviceName, ['tenant']);
+        $token = $this->tokenService->attemptIssueToken(
+            $user,
+            $request->validated('password'),
+            $deviceName,
+            ['tenant']
+        );
 
         $organizationSlug = $request->validated('organization');
         if ($organizationSlug) {
@@ -34,20 +42,7 @@ class TenantTokenAuthController extends Controller
             }
         }
 
-        return response()->json([
-            'token' => $token,
-            'token_type' => 'Bearer',
-            'user' => $user->only(['id', 'name', 'email']),
-            'organizations' => $user->organizations()
-                ->where('organizations.is_active', true)
-                ->get()
-                ->map(fn (Organization $org) => [
-                    'id' => $org->id,
-                    'name' => $org->name,
-                    'slug' => $org->slug,
-                    'role' => $org->pivot->role,
-                ]),
-        ]);
+        return response()->json($this->tokenService->tenantAuthPayload($user, $token));
     }
 
     public function logout(Request $request): JsonResponse

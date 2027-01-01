@@ -98,6 +98,24 @@
                 <div data-i18n="settings">Settings</div>
             </a>
         </li>
+        <li class="menu-item {{ request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions') ? 'active open' : '' }}">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+               <i class="menu-icon icon-base bx bx-check-shield"></i>
+               <div data-i18n="Roles &amp; Permissions">Roles &amp; Permissions</div>
+            </a>
+            <ul class="menu-sub">
+               <li class="menu-item {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
+                  <a href="{{ route('admin.roles') }}" class="menu-link">
+                     <div data-i18n="Roles">Roles</div>
+                  </a>
+               </li>
+               <li class="menu-item {{ request()->routeIs('admin.permissions.*') ? 'active' : '' }}">
+                  <a href="{{ route('admin.permissions') }}" class="menu-link">
+                     <div data-i18n="Permission">Permissions</div>
+                  </a>
+               </li>
+            </ul>
+        </li>
     </ul>
 </aside>
 <!-- / Menu -->
