@@ -8,6 +8,7 @@ use App\Models\State;
 use App\Modules\Administrator\Http\Requests\StoreOrganizationRequest;
 use App\Modules\Administrator\Http\Requests\UpdateOrganizationRequest;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Users\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 class OrganizationController extends Controller
 {
@@ -72,8 +74,17 @@ class OrganizationController extends Controller
             ->where('uuid', $uuid)
             ->firstOrFail();
 
+        $owners = $organization->users()
+            ->wherePivot('role', 'owner')
+            ->with('roles')
+            ->orderBy('users.name')
+            ->get();
+
         return view('administrator::organizations.show', array_merge(
-            ['organization' => $organization],
+            [
+                'organization' => $organization,
+                'owners' => $owners,
+            ],
             $this->formOptions($organization)
         ));
     }
@@ -88,7 +99,12 @@ class OrganizationController extends Controller
             ? ($attributes['verified_at'] ?? now())
             : null;
 
-        $organization = Organization::query()->create($attributes);
+        $organization = DB::transaction(function () use ($request, $attributes): Organization {
+            $organization = Organization::query()->create($attributes);
+            $this->createAndAttachOwnerIfProvided($request, $organization);
+
+            return $organization;
+        });
 
         return redirect()
             ->route('admin.organizations.index')
@@ -111,7 +127,10 @@ class OrganizationController extends Controller
             $attributes['verified_at'] = null;
         }
 
-        $organization->update($attributes);
+        DB::transaction(function () use ($request, $organization, $attributes): void {
+            $organization->update($attributes);
+            $this->createAndAttachOwnerIfProvided($request, $organization);
+        });
 
         return redirect()
             ->route('admin.organizations.show', $organization->uuid)
@@ -187,12 +206,48 @@ class OrganizationController extends Controller
                 : 'No trashed organizations to restore.');
     }
 
+    private function createAndAttachOwnerIfProvided(StoreOrganizationRequest $request, Organization $organization): void
+    {
+        if (! $request->filled('owner_email')) {
+            return;
+        }
+
+        $owner = User::query()->create([
+            'name' => $request->validated('owner_name'),
+            'email' => $request->validated('owner_email'),
+            'mobile' => $request->validated('owner_mobile'),
+            'password' => $request->validated('owner_password'),
+            'status' => (string) ($request->validated('owner_status') ?? '1'),
+        ]);
+
+        $role = Role::firstOrCreate([
+            'name' => 'organization.owner',
+            'guard_name' => $owner->guardName(),
+        ]);
+
+        $owner->assignRole($role);
+
+        $organization->users()->attach($owner->id, [
+            'role' => 'organization.owner',
+            'is_active' => true,
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */
     private function extractPersistableAttributes(StoreOrganizationRequest $request, ?Organization $existing = null): array
     {
-        $attributes = Arr::except($request->validated(), ['uuid', 'logo_file']);
+        $attributes = Arr::except($request->validated(), [
+            'uuid',
+            'logo_file',
+            'owner_name',
+            'owner_email',
+            'owner_mobile',
+            'owner_password',
+            'owner_password_confirmation',
+            'owner_status',
+        ]);
 
         $attributes['timezone'] = $attributes['timezone'] ?? $existing?->timezone ?? 'UTC';
         $attributes['currency'] = $attributes['currency'] ?? $existing?->currency ?? 'USD';

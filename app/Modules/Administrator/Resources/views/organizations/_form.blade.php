@@ -1,6 +1,21 @@
 @php
     $org = $organization ?? null;
+    $hasOwnerTab = (bool) ($showOwnerTab ?? false);
+    $existingOwners = $owners ?? collect();
     $baseDomain = config('domains.base', 'crm.local');
+
+    $ownerFieldKeys = [
+        'owner_name',
+        'owner_email',
+        'owner_mobile',
+        'owner_password',
+        'owner_password_confirmation',
+        'owner_status',
+    ];
+    $hasOwnerErrors = $hasOwnerTab && $errors->hasAny($ownerFieldKeys);
+    $hasOrganizationErrors = $hasOwnerTab
+        && collect($errors->keys())->diff($ownerFieldKeys)->isNotEmpty();
+    $ownerTabActive = $hasOwnerTab && $hasOwnerErrors && ! $hasOrganizationErrors;
 
     $settingsJsonValue = old('settings_json');
     if ($settingsJsonValue === null && $org && is_array($org->settings)) {
@@ -30,6 +45,54 @@
     </div>
 @endif
 
+@if ($hasOwnerTab)
+    <div class="nav-align-top mb-4">
+        <ul class="nav nav-pills flex-column flex-sm-row mb-3 gap-2" role="tablist">
+            <li class="nav-item">
+                <button
+                    type="button"
+                    id="org-tab-details"
+                    class="nav-link {{ $ownerTabActive ? '' : 'active' }}"
+                    role="tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#org-pane-details"
+                    aria-controls="org-pane-details"
+                    aria-selected="{{ $ownerTabActive ? 'false' : 'true' }}"
+                >
+                    <i class="bx bx-buildings me-1"></i> Organization
+                    @if ($hasOrganizationErrors)
+                        <span class="badge rounded-pill badge-center h-px-20 w-px-20 bg-danger ms-1">!</span>
+                    @endif
+                </button>
+            </li>
+            <li class="nav-item">
+                <button
+                    type="button"
+                    id="org-tab-owner"
+                    class="nav-link {{ $ownerTabActive ? 'active' : '' }}"
+                    role="tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#org-pane-owner"
+                    aria-controls="org-pane-owner"
+                    aria-selected="{{ $ownerTabActive ? 'true' : 'false' }}"
+                >
+                    <i class="bx bx-user me-1"></i> Owner
+                    @if ($hasOwnerErrors)
+                        <span class="badge rounded-pill badge-center h-px-20 w-px-20 bg-danger ms-1">!</span>
+                    @endif
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content p-0 bg-transparent shadow-none border-0">
+            <div
+                class="tab-pane fade {{ $ownerTabActive ? '' : 'show active' }}"
+                id="org-pane-details"
+                role="tabpanel"
+                aria-labelledby="org-tab-details"
+            >
+@endif
+
 <div class="row g-4">
     <!-- Left Column -->
     <div class="col-lg-8">
@@ -49,7 +112,7 @@
                             value="{{ old('name', $org?->name) }}"
                             class="form-control @error('name') is-invalid @enderror"
                             placeholder="Acme Corp"
-                            required
+                            @unless ($hasOwnerTab) required @endunless
                             maxlength="120"
                         />
                         @error('name')
@@ -83,7 +146,7 @@
                                 value="{{ old('slug', $org?->slug) }}"
                                 class="form-control @error('slug') is-invalid @enderror"
                                 placeholder="acme-corp"
-                                required
+                                @unless ($hasOwnerTab) required @endunless
                                 minlength="2"
                                 maxlength="63"
                                 pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -581,15 +644,189 @@
             </div>
         </div>
 
-        <!-- Submit Actions -->
-        <div class="card">
-            <div class="card-body d-grid gap-2">
-                <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
-                <a href="{{ route('admin.organizations.index') }}" class="btn btn-outline-secondary">Cancel</a>
+        @unless ($hasOwnerTab)
+            <!-- Submit Actions -->
+            <div class="card">
+                <div class="card-body d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
+                    <a href="{{ route('admin.organizations.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </div>
+        @endunless
+    </div>
+</div>
+
+@if ($hasOwnerTab)
+            </div>
+
+            <div
+                class="tab-pane fade {{ $ownerTabActive ? 'show active' : '' }}"
+                id="org-pane-owner"
+                role="tabpanel"
+                aria-labelledby="org-tab-owner"
+            >
+                @if ($org && $existingOwners->isNotEmpty())
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Connected Owners</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Mobile</th>
+                                        <th>Roles</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($existingOwners as $existingOwner)
+                                        <tr>
+                                            <td class="fw-semibold">{{ $existingOwner->name }}</td>
+                                            <td>{{ $existingOwner->email }}</td>
+                                            <td>{{ $existingOwner->mobile }}</td>
+                                            <td>
+                                                @foreach ($existingOwner->getRoleNames() as $roleName)
+                                                    <span class="badge bg-label-primary">{{ $roleName }}</span>
+                                                @endforeach
+                                            </td>
+                                            <td>
+                                                @if ($existingOwner->isActive())
+                                                    <span class="badge bg-label-success">Active</span>
+                                                @else
+                                                    <span class="badge bg-label-secondary">Inactive</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+
+                <div class="card mb-4">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <h5 class="card-title mb-1">
+                                {{ $org && $existingOwners->isNotEmpty() ? 'Add New Owner' : 'Organization Owner' }}
+                            </h5>
+                            <p class="text-muted small mb-0">
+                                Create a new user account, assign the <code>organization.owner</code> role, and connect them to this organization. Leave blank to save without creating an owner.
+                            </p>
+                        </div>
+                        <span class="badge bg-label-primary">Role: organization.owner</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="owner-name" class="form-label">Owner Name</label>
+                                <input
+                                    type="text"
+                                    id="owner-name"
+                                    name="owner_name"
+                                    value="{{ old('owner_name') }}"
+                                    class="form-control @error('owner_name') is-invalid @enderror"
+                                    placeholder="Jane Doe"
+                                    maxlength="255"
+                                />
+                                @error('owner_name')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="owner-email" class="form-label">Owner Email</label>
+                                <input
+                                    type="email"
+                                    id="owner-email"
+                                    name="owner_email"
+                                    value="{{ old('owner_email') }}"
+                                    class="form-control @error('owner_email') is-invalid @enderror"
+                                    placeholder="owner@organization.com"
+                                    maxlength="255"
+                                />
+                                @error('owner_email')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="owner-mobile" class="form-label">Owner Mobile</label>
+                                <input
+                                    type="text"
+                                    id="owner-mobile"
+                                    name="owner_mobile"
+                                    value="{{ old('owner_mobile') }}"
+                                    class="form-control @error('owner_mobile') is-invalid @enderror"
+                                    placeholder="+91 9876543210"
+                                    maxlength="20"
+                                />
+                                @error('owner_mobile')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="owner-status" class="form-label">Account Status</label>
+                                <select
+                                    id="owner-status"
+                                    name="owner_status"
+                                    class="form-select @error('owner_status') is-invalid @enderror"
+                                >
+                                    <option value="1" @selected((string) old('owner_status', '1') === '1')>Active</option>
+                                    <option value="0" @selected((string) old('owner_status', '1') === '0')>Inactive</option>
+                                </select>
+                                @error('owner_status')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="owner-password" class="form-label">Password</label>
+                                <input
+                                    type="password"
+                                    id="owner-password"
+                                    name="owner_password"
+                                    class="form-control @error('owner_password') is-invalid @enderror"
+                                    placeholder="Minimum 8 characters"
+                                    autocomplete="new-password"
+                                />
+                                @error('owner_password')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="owner-password-confirmation" class="form-label">Confirm Password</label>
+                                <input
+                                    type="password"
+                                    id="owner-password-confirmation"
+                                    name="owner_password_confirmation"
+                                    class="form-control @error('owner_password_confirmation') is-invalid @enderror"
+                                    placeholder="Re-enter password"
+                                    autocomplete="new-password"
+                                />
+                                @error('owner_password_confirmation')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
+
+    <div class="card">
+        <div class="card-body d-flex flex-wrap justify-content-end gap-2">
+            <a href="{{ route('admin.organizations.index') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
+        </div>
+    </div>
+@endif
 
 @section('script')
     <script>

@@ -27,6 +27,21 @@ class StoreOrganizationRequest extends FormRequest
             $merged['code'] = $code === '' ? null : $code;
         }
 
+        if ($this->has('owner_name')) {
+            $ownerName = trim((string) $this->input('owner_name'));
+            $merged['owner_name'] = $ownerName === '' ? null : $ownerName;
+        }
+
+        if ($this->has('owner_email')) {
+            $ownerEmail = strtolower(trim((string) $this->input('owner_email')));
+            $merged['owner_email'] = $ownerEmail === '' ? null : $ownerEmail;
+        }
+
+        if ($this->has('owner_mobile')) {
+            $ownerMobile = trim((string) $this->input('owner_mobile'));
+            $merged['owner_mobile'] = $ownerMobile === '' ? null : $ownerMobile;
+        }
+
         foreach (['settings_json' => 'settings', 'metadata_json' => 'metadata'] as $jsonField => $targetField) {
             if ($this->has($jsonField)) {
                 $raw = trim((string) $this->input($jsonField));
@@ -51,7 +66,45 @@ class StoreOrganizationRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->baseRules();
+        return array_merge($this->baseRules(), $this->ownerRules());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function ownerRules(): array
+    {
+        return [
+            'owner_name' => [
+                'required_with:owner_email,owner_mobile,owner_password,owner_password_confirmation',
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'owner_email' => [
+                'required_with:owner_name,owner_mobile,owner_password,owner_password_confirmation',
+                'nullable',
+                'string',
+                'email',
+                'max:255',
+                'unique:users,email',
+            ],
+            'owner_mobile' => [
+                'required_with:owner_name,owner_email,owner_password,owner_password_confirmation',
+                'nullable',
+                'string',
+                'max:20',
+            ],
+            'owner_password' => [
+                'required_with:owner_name,owner_email,owner_mobile,owner_password_confirmation',
+                'nullable',
+                'string',
+                'min:8',
+                'confirmed',
+            ],
+            'owner_password_confirmation' => ['nullable', 'string'],
+            'owner_status' => ['sometimes', 'nullable', 'in:0,1'],
+        ];
     }
 
     /**

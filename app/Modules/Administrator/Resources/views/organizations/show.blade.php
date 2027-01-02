@@ -89,7 +89,9 @@
 
         @include('administrator::organizations._form', [
             'organization' => $organization,
+            'owners' => $owners,
             'submitLabel' => 'Update Organization',
+            'showOwnerTab' => true,
         ])
     </form>
 </x-admin-layout>

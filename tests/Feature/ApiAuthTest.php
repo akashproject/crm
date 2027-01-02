@@ -3,6 +3,7 @@
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
@@ -30,9 +31,17 @@ test('user can register standalone via api and access authenticated profile', fu
         ->get('http://api.crm.local/v1/auth/me')
         ->assertOk()
         ->assertJsonPath('user.email', 'jane@example.com');
+
+    $registeredUser = User::query()->where('email', 'jane@example.com')->firstOrFail();
+
+    expect($registeredUser->hasRole('organization.owner'))->toBeTrue()
+        ->and($registeredUser->isSuperAdmin())->toBeFalse()
+        ->and(Role::query()->where('name', 'organization.owner')->count())->toBe(1);
 });
 
-test('user can register with a new organization and access its tenant dashboard', function (): void {
+test('registration does not create or attach an organization even if organization fields are sent', function (): void {
+    Role::create(['name' => 'organization.owner', 'guard_name' => 'web']);
+
     $response = $this->postJson('http://api.crm.local/v1/auth/register', [
         'name' => 'Org Owner',
         'email' => 'owner@acme.crm.local',
@@ -44,19 +53,19 @@ test('user can register with a new organization and access its tenant dashboard'
     ]);
 
     $response->assertCreated()
-        ->assertJsonPath('organizations.0.slug', 'acme')
-        ->assertJsonPath('organizations.0.role', 'owner');
+        ->assertJsonPath('message', 'Registration successful.')
+        ->assertJsonPath('user.email', 'owner@acme.crm.local')
+        ->assertJsonPath('organizations', []);
 
-    $token = $response->json('token');
+    $registeredUser = User::query()->where('email', 'owner@acme.crm.local')->first();
 
-    $this->withToken($token)
-        ->get('http://acme.crm.local/dashboard')
-        ->assertOk()
-        ->assertJsonPath('organization.slug', 'acme')
-        ->assertJsonPath('role', 'owner');
+    expect(Organization::query()->count())->toBe(0)
+        ->and($registeredUser)->not->toBeNull()
+        ->and($registeredUser->hasRole('organization.owner'))->toBeTrue()
+        ->and(Role::query()->where('name', 'organization.owner')->count())->toBe(1);
 });
 
-test('registration validates required fields, duplicate emails, and reserved organization slugs', function (): void {
+test('registration validates required fields and duplicate emails', function (): void {
     User::factory()->create(['email' => 'existing@crm.local']);
 
     $this->postJson('http://api.crm.local/v1/auth/register', [
@@ -64,10 +73,9 @@ test('registration validates required fields, duplicate emails, and reserved org
         'email' => 'existing@crm.local',
         'password' => 'short',
         'password_confirmation' => 'mismatch',
-        'organization_name' => 'Admin Portal',
-        'organization_slug' => 'admin',
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['email', 'mobile', 'password', 'organization_slug']);
+        ->assertJsonValidationErrors(['email', 'mobile', 'password'])
+        ->assertJsonMissingValidationErrors(['organization_slug']);
 });
 
 test('user can login with valid credentials, enforce organization membership, and logout', function (): void {

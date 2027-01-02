@@ -7,8 +7,10 @@ use App\Modules\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
@@ -199,6 +201,14 @@ describe('GET /organizations/add and POST /organizations/create', function (): v
             ->assertSee("data-country-id=\"{$india->id}\"", false)
             ->assertSee('West Bengal (WB)')
             ->assertDontSee('Inactive State (IS)')
+            ->assertSee('id="org-tab-owner"', false)
+            ->assertSee('name="owner_name"', false)
+            ->assertSee('name="owner_email"', false)
+            ->assertSee('name="owner_mobile"', false)
+            ->assertSee('name="owner_password"', false)
+            ->assertSee('name="owner_password_confirmation"', false)
+            ->assertSee('name="owner_status"', false)
+            ->assertSee('organization.owner')
             ->assertSee('action="http://admin.crm.local/organizations/create"', false);
     });
 
@@ -276,6 +286,79 @@ describe('GET /organizations/add and POST /organizations/create', function (): v
             ->and($organization->logo)->toStartWith('storage/organizations/logos/');
 
         Storage::disk('public')->assertExists(str_replace('storage/', '', $organization->logo));
+    });
+
+    it('creates a new owner user with organization.owner role and connects them on organization creation', function (): void {
+        $admin = User::factory()->superAdmin()->create(['email' => 'admin@crm.local']);
+
+        $response = $this->actingAs($admin, 'admin')
+            ->from('http://admin.crm.local/organizations/add')
+            ->post('http://admin.crm.local/organizations/create', [
+                'name' => 'Owner Workspace',
+                'slug' => 'owner-workspace',
+                'owner_name' => 'Riya Sen',
+                'owner_email' => '  Riya@OwnerWorkspace.test ',
+                'owner_mobile' => '9876543210',
+                'owner_password' => 'SecretPass123',
+                'owner_password_confirmation' => 'SecretPass123',
+                'owner_status' => '1',
+            ]);
+
+        $response->assertRedirect('http://admin.crm.local/organizations')
+            ->assertSessionHas('success', 'Organization "Owner Workspace" created successfully.');
+
+        $organization = Organization::query()->where('slug', 'owner-workspace')->firstOrFail();
+        $owner = User::query()->where('email', 'riya@ownerworkspace.test')->first();
+
+        expect($owner)->not->toBeNull()
+            ->and($owner->name)->toBe('Riya Sen')
+            ->and($owner->mobile)->toBe('9876543210')
+            ->and($owner->isActive())->toBeTrue()
+            ->and(Hash::check('SecretPass123', $owner->password))->toBeTrue()
+            ->and($owner->hasRole('organization.owner'))->toBeTrue()
+            ->and(Role::query()->where('name', 'organization.owner')->count())->toBe(1)
+            ->and($owner->belongsToOrganization($organization))->toBeTrue()
+            ->and($owner->roleInOrganization($organization))->toBe('owner')
+            ->and($organization->created_by)->toBe($admin->id);
+
+        $this->postJson('http://api.crm.local/v1/auth/login', [
+            'email' => 'riya@ownerworkspace.test',
+            'password' => 'SecretPass123',
+            'organization' => 'owner-workspace',
+        ])->assertOk()
+            ->assertJsonPath('organizations.0.slug', 'owner-workspace')
+            ->assertJsonPath('organizations.0.role', 'owner');
+    });
+
+    it('validates partial or duplicate owner fields without creating orphaned organizations', function (): void {
+        $admin = User::factory()->superAdmin()->create(['email' => 'admin@crm.local']);
+
+        $this->actingAs($admin, 'admin')
+            ->from('http://admin.crm.local/organizations/add')
+            ->post('http://admin.crm.local/organizations/create', [
+                'name' => 'Partial Owner Org',
+                'slug' => 'partial-owner-org',
+                'owner_name' => 'Only Name',
+            ])
+            ->assertRedirect('http://admin.crm.local/organizations/add')
+            ->assertSessionHasErrors(['owner_email', 'owner_mobile', 'owner_password']);
+
+        $this->actingAs($admin, 'admin')
+            ->from('http://admin.crm.local/organizations/add')
+            ->post('http://admin.crm.local/organizations/create', [
+                'name' => 'Duplicate Owner Email Org',
+                'slug' => 'duplicate-owner-email',
+                'owner_name' => 'Existing Email Owner',
+                'owner_email' => 'admin@crm.local',
+                'owner_mobile' => '9876543210',
+                'owner_password' => 'SecretPass123',
+                'owner_password_confirmation' => 'Mismatch123',
+            ])
+            ->assertRedirect('http://admin.crm.local/organizations/add')
+            ->assertSessionHasErrors(['owner_email', 'owner_password']);
+
+        expect(Organization::query()->count())->toBe(0)
+            ->and(User::query()->count())->toBe(1);
     });
 
     it('rejects a state that does not exist or does not belong to the selected country', function (): void {
@@ -368,7 +451,10 @@ describe('GET /organizations/{uuid} and PUT /organizations/update', function ():
             ->assertOk()
             ->assertViewIs('administrator::organizations.show')
             ->assertSee('Show Workspace')
-            ->assertSee('SHOW-01');
+            ->assertSee('SHOW-01')
+            ->assertSee('id="org-tab-owner"', false)
+            ->assertSee('name="owner_name"', false)
+            ->assertSee('name="owner_email"', false);
 
         $this->actingAs($admin, 'admin')
             ->get('http://admin.crm.local/organizations/00000000-0000-0000-0000-000000000000')
@@ -476,6 +562,99 @@ describe('GET /organizations/{uuid} and PUT /organizations/update', function ():
         $org->refresh();
         expect($org->country_id)->toBeNull()
             ->and($org->state_id)->toBeNull();
+    });
+
+    it('creates and connects a new owner user with organization.owner role when updating an organization', function (): void {
+        $admin = User::factory()->superAdmin()->create(['email' => 'admin@crm.local']);
+        $org = Organization::create([
+            'code' => 'EDIT-OWN',
+            'name' => 'Legacy Org Name',
+            'slug' => 'legacy-org-name',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin, 'admin')
+            ->from("http://admin.crm.local/organizations/{$org->uuid}")
+            ->put('http://admin.crm.local/organizations/update', [
+                'uuid' => $org->uuid,
+                'name' => 'Renamed Org Name',
+                'slug' => 'legacy-org-name',
+                'is_active' => '1',
+                'owner_name' => 'Arjun Bose',
+                'owner_email' => '  Arjun@LegacyOrg.test ',
+                'owner_mobile' => '9876501234',
+                'owner_password' => 'SecretPass123',
+                'owner_password_confirmation' => 'SecretPass123',
+                'owner_status' => '1',
+            ]);
+
+        $response->assertRedirect("http://admin.crm.local/organizations/{$org->uuid}")
+            ->assertSessionHas('success', 'Organization "Renamed Org Name" updated successfully.');
+
+        $org->refresh();
+        $owner = User::query()->where('email', 'arjun@legacyorg.test')->first();
+
+        expect($org->name)->toBe('Renamed Org Name')
+            ->and($owner)->not->toBeNull()
+            ->and($owner->name)->toBe('Arjun Bose')
+            ->and($owner->mobile)->toBe('9876501234')
+            ->and(Hash::check('SecretPass123', $owner->password))->toBeTrue()
+            ->and($owner->hasRole('organization.owner'))->toBeTrue()
+            ->and($owner->belongsToOrganization($org))->toBeTrue()
+            ->and($owner->roleInOrganization($org))->toBe('owner');
+
+        $this->actingAs($admin, 'admin')
+            ->get("http://admin.crm.local/organizations/{$org->uuid}")
+            ->assertOk()
+            ->assertSee('Connected Owners')
+            ->assertSee('Arjun Bose')
+            ->assertSee('arjun@legacyorg.test')
+            ->assertSee('organization.owner');
+
+        $this->postJson('http://api.crm.local/v1/auth/login', [
+            'email' => 'arjun@legacyorg.test',
+            'password' => 'SecretPass123',
+            'organization' => 'legacy-org-name',
+        ])->assertOk()
+            ->assertJsonPath('organizations.0.slug', 'legacy-org-name')
+            ->assertJsonPath('organizations.0.role', 'owner');
+    });
+
+    it('validates partial or duplicate owner fields on organization update without modifying the organization', function (): void {
+        $admin = User::factory()->superAdmin()->create(['email' => 'admin@crm.local']);
+        $org = Organization::create([
+            'name' => 'Stable Name',
+            'slug' => 'stable-name',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->from("http://admin.crm.local/organizations/{$org->uuid}")
+            ->put('http://admin.crm.local/organizations/update', [
+                'uuid' => $org->uuid,
+                'name' => 'Should Not Save',
+                'slug' => 'stable-name',
+                'owner_name' => 'Partial Owner',
+            ])
+            ->assertRedirect("http://admin.crm.local/organizations/{$org->uuid}")
+            ->assertSessionHasErrors(['owner_email', 'owner_mobile', 'owner_password']);
+
+        $this->actingAs($admin, 'admin')
+            ->from("http://admin.crm.local/organizations/{$org->uuid}")
+            ->put('http://admin.crm.local/organizations/update', [
+                'uuid' => $org->uuid,
+                'name' => 'Should Not Save',
+                'slug' => 'stable-name',
+                'owner_name' => 'Duplicate Owner',
+                'owner_email' => 'admin@crm.local',
+                'owner_mobile' => '9876501234',
+                'owner_password' => 'SecretPass123',
+                'owner_password_confirmation' => 'Mismatch123',
+            ])
+            ->assertRedirect("http://admin.crm.local/organizations/{$org->uuid}")
+            ->assertSessionHasErrors(['owner_email', 'owner_password']);
+
+        expect($org->fresh()->name)->toBe('Stable Name')
+            ->and(User::query()->count())->toBe(1);
     });
 });
 

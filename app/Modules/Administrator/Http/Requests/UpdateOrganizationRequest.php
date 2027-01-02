@@ -15,7 +15,8 @@ class UpdateOrganizationRequest extends StoreOrganizationRequest
             [
                 'uuid' => ['required', 'uuid', 'exists:organizations,uuid'],
             ],
-            $this->baseRules($uuid)
+            $this->baseRules($uuid),
+            $this->ownerRules()
         );
     }
 }

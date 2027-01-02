@@ -5,11 +5,11 @@ namespace App\Modules\Authentication\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Modules\Authentication\Http\Requests\RegisterRequest;
 use App\Modules\Authentication\Services\TokenService;
-use App\Modules\Organizations\Models\Organization;
 use App\Modules\Users\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 class RegisterController extends Controller
 {
@@ -29,25 +29,12 @@ class RegisterController extends Controller
                 'status' => '1',
             ]);
 
-            if (! empty($validated['organization_name']) && ! empty($validated['organization_slug'])) {
-                $organization = Organization::query()->create([
-                    'name' => $validated['organization_name'],
-                    'slug' => $validated['organization_slug'],
-                    'organization_type' => $validated['organization_type'] ?? null,
-                    'timezone' => $validated['timezone'] ?? 'UTC',
-                    'currency' => $validated['currency'] ?? 'USD',
-                    'locale' => $validated['locale'] ?? 'en',
-                    'date_format' => 'Y-m-d',
-                    'status' => 'active',
-                    'is_active' => true,
-                    'created_by' => $user->id,
-                ]);
+            $role = Role::firstOrCreate([
+                'name' => 'organization.owner',
+                'guard_name' => $user->guardName(),
+            ]);
 
-                $organization->users()->attach($user->id, [
-                    'role' => 'owner',
-                    'is_active' => true,
-                ]);
-            }
+            $user->assignRole($role);
 
             $token = $this->tokenService->issueToken($user, $deviceName, ['tenant']);
 
