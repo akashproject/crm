@@ -69,27 +69,10 @@
 
         @if (Route::has('admin.organizations.index'))
             <li class="menu-item {{ request()->routeIs('admin.organizations.*') ? 'active open' : '' }}">
-                <a href="javascript:void(0)" class="menu-link menu-toggle">
-                    <i class="menu-icon tf-icons bx bx-buildings"></i>
+                <a href="{{ route('admin.organizations.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-cog"></i>
                     <div data-i18n="Organizations">Organizations</div>
                 </a>
-                <ul class="menu-sub">
-                    <li class="menu-item {{ request()->routeIs('admin.organizations.index') || request()->routeIs('admin.organizations.show') ? 'active' : '' }}">
-                        <a href="{{ route('admin.organizations.index') }}" class="menu-link">
-                            <div>All Organizations</div>
-                        </a>
-                    </li>
-                    <li class="menu-item {{ request()->routeIs('admin.organizations.add') ? 'active' : '' }}">
-                        <a href="{{ route('admin.organizations.add') }}" class="menu-link">
-                            <div>Add Organization</div>
-                        </a>
-                    </li>
-                    <li class="menu-item {{ request()->routeIs('admin.organizations.trash') ? 'active' : '' }}">
-                        <a href="{{ route('admin.organizations.trash') }}" class="menu-link">
-                            <div>Trash</div>
-                        </a>
-                    </li>
-                </ul>
             </li>
         @endif
         <li class="menu-item {{ request()->routeIs('admin.settings.*') ? 'active open' : '' }}">
