@@ -1,5 +1,4 @@
-@extends('administrator.layouts.admin')
-@section('content')
+<x-admin-layout>
 	<div class="col-12">
 		@if($permissions)
 			<div class="card">
@@ -83,7 +82,7 @@
 						<h4 class="mb-2">Add New Permission</h4>
 						<p>Permissions you may use and assign to your users.</p>
 					</div>
-					<form class="" action="{{ route('admin-create-permission') }}" method="POST">
+					<form class="" action="{{ route('admin.permission.create') }}" method="POST">
 						@csrf
 						<div class="col-12 form-control-validation mb-4 fv-plugins-icon-container">
 							<label class="form-label" for="name">Permission Name</label>
@@ -102,8 +101,4 @@
 			</div>
 		</div>
 	</div>
-@endsection
-@section('script')
-	<!-- ============================================================== -->
-	<!-- CHARTS -->
-@endsection
+</x-admin-layout>

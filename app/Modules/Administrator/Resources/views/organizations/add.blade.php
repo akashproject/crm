@@ -15,7 +15,6 @@
 
     <form method="POST" action="{{ route('admin.organizations.create') }}" enctype="multipart/form-data">
         @csrf
-
         @include('administrator::organizations._form', ['submitLabel' => 'Create Organization'])
     </form>
 </x-admin-layout>

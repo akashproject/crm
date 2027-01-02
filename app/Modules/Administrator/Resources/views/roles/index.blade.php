@@ -1,5 +1,7 @@
-@extends('administrator.layouts.admin')
-@section('content')
+<x-admin-layout>
+    <x-slot:title>
+        Roles — {{ config('app.name', 'CRM') }}
+    </x-slot:title>
     <div class="row g-6">
         @if ($errors->any())
             <div class="alert alert-danger">
@@ -159,7 +161,7 @@
                                         </td>
                                         <td>{{ date('d M, Y', strtotime($value->created_at)) }}</td>
                                         <td>
-                                            <a href="{{ route('admin-view-user', base64_encode($value->email)) }}" class="btn btn-sm btn-icon">
+                                            <a href="{{ route('admin.users.view', base64_encode($value->email)) }}" class="btn btn-sm btn-icon">
                                                 <i class="bx bx-show"></i>
                                             </a>
                                             <a href="javascript:void(0)" class="bs-tooltip-right" data-bs-toggle="tooltip"
@@ -186,7 +188,7 @@
                         <p>Set role permissions</p>
                     </div>
                     <!-- Add role form -->
-                    <form class="" action="{{ route('admin-create-role') }}" method="POST">
+                    <form class="" action="{{ route('admin.role.create') }}" method="POST">
                         @csrf
                         <div class="col-12 form-control-validation fv-plugins-icon-container">
                             <label class="form-label" for="name">Role Name</label>
@@ -287,7 +289,7 @@
                         <p>Set role permissions</p>
                     </div>
                     <!-- Edit role form -->
-                    <form action="{{ route('admin-update-role', $role->id) }}" method="POST">
+                    <form action="{{ route('admin.role.update', $role->id) }}" method="POST">
                         @csrf
                         <div class="col-12 form-control-validation fv-plugins-icon-container">
                             <label class="form-label" for="name_{{ $role->id }}">Role Name</label>
@@ -355,7 +357,7 @@
                         <h4 class="role-title mb-2">Add New User</h4>
                     </div>
                     <!-- Add role form -->
-                    <form id="formAuthentication" class="mb-3" action="{{ route('admin-create-user') }}" method="POST">
+                    <form id="formAuthentication" class="mb-3" action="{{ route('admin.users.create') }}" method="POST">
                         @csrf
                         <div class="mb-3">
                             <label for="name" class="form-label">{{ __('Name') }}</label>
@@ -444,8 +446,7 @@
             </div>
         </div>
     </div>
-@endsection
-@section('script')
+
 <script>
     $(document).ready(function() {
         $('.update_user_role').on('focus', function () {
@@ -457,7 +458,7 @@
             
             if (confirm('Are you sure to change the role?')) {
                 $.ajax({
-                    url: "{{ route('admin-assign-user-role') }}",
+                    url: "{{ route('admin.role.assign.user.role') }}",
                     type: 'POST',
                     data: {
                         _token: "{{ csrf_token() }}",
@@ -484,4 +485,4 @@
         });
     });
 </script>
-@endsection
+</x-admin-layout>

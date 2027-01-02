@@ -101,17 +101,17 @@
         <li class="menu-item {{ request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions') ? 'active open' : '' }}">
             <a href="javascript:void(0);" class="menu-link menu-toggle">
                <i class="menu-icon icon-base bx bx-check-shield"></i>
-               <div data-i18n="Roles &amp; Permissions">Roles &amp; Permissions</div>
+               <div data-i18n="Roles & Permissions">Roles & Permissions</div>
             </a>
             <ul class="menu-sub">
-               <li class="menu-item {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
+                <li class="menu-item {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
                   <a href="{{ route('admin.roles') }}" class="menu-link">
                      <div data-i18n="Roles">Roles</div>
                   </a>
                </li>
                <li class="menu-item {{ request()->routeIs('admin.permissions.*') ? 'active' : '' }}">
                   <a href="{{ route('admin.permissions') }}" class="menu-link">
-                     <div data-i18n="Permission">Permissions</div>
+                     <div data-i18n="Permissions">Permissions</div>
                   </a>
                </li>
             </ul>

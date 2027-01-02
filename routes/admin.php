@@ -8,9 +8,9 @@ use App\Modules\Administrator\Http\Middleware\EnsureAdministrator;
 use App\Modules\Authentication\Http\Controllers\Web\AuthController;
 use App\Modules\Administrator\Http\Controllers\RoleController;
 use App\Modules\Administrator\Http\Controllers\PermissionController;
+use App\Modules\Administrator\Http\Controllers\UserController;
 
 use Illuminate\Support\Facades\Route;
-
 /*
 |--------------------------------------------------------------------------
 | SuperAdmin Routes (admin.{APP_BASE_DOMAIN})
@@ -44,13 +44,15 @@ Route::middleware([EnsureAdministrator::class.':web'])->group(function (): void 
     Route::get('/settings', [SettingController::class, 'show'])->name('settings.show');
     Route::post('/save-settings', [SettingController::class, 'save'])->name('settings.save');
 
-    //Roles & Permissions
-    Route::get('/roles', [RoleController::class, 'index'])->name('admin.roles');
-    Route::post('/create-role', [RoleController::class, 'create'])->name('admin.role.create');
-    Route::post('/create-user', [RoleController::class, 'createUser'])->name('admin.role.create-user');
-    Route::post('/assign-user-role', [RoleController::class, 'assignRole'])->name('admin.role.assign-user-role');
-    Route::post('/update-role/{id}', [RoleController::class, 'update'])->name('admin.role.update');
+    //Users
+    Route::get('/user/{mail}', [UserController::class, 'view'])->name('users.view');
+    Route::post('/create/user', [RoleController::class, 'create'])->name('users.create');
 
-    Route::get('/permissions', [PermissionController::class, 'index'])->name('admin.permissions');
-    Route::post('/create-permission', [PermissionController::class, 'create'])->name('admin.permission.create');
+    //Roles & Permissions
+    Route::get('/roles', [RoleController::class, 'index'])->name('roles');
+    Route::post('/create-role', [RoleController::class, 'create'])->name('role.create');
+    Route::post('/assign-user-role', [RoleController::class, 'assignRole'])->name('role.assign.user.role');
+    Route::post('/update-role/{id}', [RoleController::class, 'update'])->name('role.update');
+    Route::get('/permissions', [PermissionController::class, 'index'])->name('permissions');
+    Route::post('/create-permission', [PermissionController::class, 'create'])->name('permission.create');
 });

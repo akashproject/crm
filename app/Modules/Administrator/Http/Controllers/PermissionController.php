@@ -14,7 +14,7 @@ class PermissionController extends Controller
     public function index()
     {
         $permissions = Permission::all();
-        return view("administrator.permissions.index", compact("permissions"));
+        return view("administrator::permissions.index", compact("permissions"));
     }
 
     public function create(Request $request)

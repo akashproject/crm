@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use App\Models\User;
+use App\Modules\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 class RoleController extends Controller
@@ -17,7 +17,11 @@ class RoleController extends Controller
         $AllRoles = Role::all();
         $permissions = Permission::all();
         $users = User::all();
-        return view("administrator.roles.index", compact("AllRoles", "permissions", "users"));
+        return view('administrator::roles.index', [
+            'AllRoles' => $AllRoles,
+            'permissions' => $permissions,
+            'users' => $users,
+        ]);
     }
 
     public function create(Request $request)
